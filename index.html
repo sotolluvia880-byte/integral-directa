@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Calculadora de Integrales</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.8.0/math.min.js"></script>
+
+<style>
+
+*{
+    box-sizing:border-box;
+}
+
+body{
+    margin:0;
+    padding:20px;
+    font-family:Arial, sans-serif;
+    background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+    min-height:100vh;
+}
+
+.container{
+    max-width:750px;
+    margin:auto;
+    background:white;
+    padding:25px;
+    border-radius:20px;
+    box-shadow:0 0 30px rgba(0,0,0,0.4);
+}
+
+h1{
+    text-align:center;
+    color:#203a43;
+    margin-bottom:10px;
+}
+
+.subtitulo{
+    text-align:center;
+    color:#666;
+    margin-bottom:25px;
+}
+
+.ejemplo{
+    background:#eef6ff;
+    padding:15px;
+    border-radius:12px;
+    margin-bottom:20px;
+    line-height:1.7;
+    color:#333;
+}
+
+input{
+    width:100%;
+    padding:15px;
+    border-radius:12px;
+    border:2px solid #cfd8dc;
+    font-size:18px;
+    margin-bottom:20px;
+    transition:0.3s;
+}
+
+input:focus{
+    border-color:#00bcd4;
+    outline:none;
+    transform:scale(1.02);
+}
+
+.botones{
+    display:flex;
+    gap:10px;
+}
+
+button{
+    flex:1;
+    padding:14px;
+    border:none;
+    border-radius:12px;
+    font-size:17px;
+    font-weight:bold;
+    cursor:pointer;
+    transition:0.3s;
+}
+
+.btn-integrar{
+    background:linear-gradient(135deg,#00c6ff,#0072ff);
+    color:white;
+}
+
+.btn-limpiar{
+    background:linear-gradient(135deg,#ff512f,#dd2476);
+    color:white;
+}
+
+button:hover{
+    transform:translateY(-2px);
+    opacity:0.9;
+}
+
+#resultado{
+    margin-top:25px;
+    background:#e8fff0;
+    color:#009944;
+    padding:18px;
+    border-radius:15px;
+    text-align:center;
+    font-size:24px;
+    font-weight:bold;
+    animation:aparecer 0.5s ease;
+}
+
+#procedimiento{
+    margin-top:25px;
+}
+
+.paso{
+    background:#f7f9fc;
+    border-left:6px solid #00bcd4;
+    padding:15px;
+    border-radius:12px;
+    margin-bottom:18px;
+    animation:aparecer 0.5s ease;
+}
+
+.paso h3{
+    margin:0 0 10px 0;
+    color:#00bcd4;
+}
+
+.paso p{
+    margin:8px 0;
+    line-height:1.7;
+    color:#333;
+    font-size:17px;
+}
+
+.final{
+    color:#009944;
+    font-weight:bold;
+    font-size:20px;
+}
+
+.error{
+    margin-top:20px;
+    background:#ff4b2b;
+    color:white;
+    padding:15px;
+    border-radius:12px;
+    text-align:center;
+    font-weight:bold;
+}
+
+@keyframes aparecer{
+
+    from{
+        opacity:0;
+        transform:translateY(10px);
+    }
+
+    to{
+        opacity:1;
+        transform:translateY(0);
+    }
+
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Calculadora de Integrales</h1>
+
+    <div class="subtitulo">
+        Integrales directas paso a paso
+    </div>
+
+    <div class="ejemplo">
+
+        <b>Ejemplos:</b>
+
+        <br><br>
+
+        8x^4 + 3x^2 - 6x + 10
+
+        <br>
+
+        5x^3 - 2x + 7
+
+        <br>
+
+        sin(x)
+
+    </div>
+
+    <input
+        type="text"
+        id="funcion"
+        placeholder="Escribe una función"
+    >
+
+    <div class="botones">
+
+        <button
+            class="btn-integrar"
+            onclick="integrar()"
+        >
+            Integrar
+        </button>
+
+        <button
+            class="btn-limpiar"
+            onclick="limpiar()"
+        >
+            Limpiar
+        </button>
+
+    </div>
+
+    <div id="resultado"></div>
+
+    <div id="procedimiento"></div>
+
+</div>
+
+<script>
+
+function convertirNatural(exp){
+
+    exp = exp.replace(/²/g,"^2");
+    exp = exp.replace(/³/g,"^3");
+
+    exp = exp.replace(/(\d)(x)/g,'$1*$2');
+
+    return exp;
+}
+
+function integrar(){
+
+    let funcion =
+    document.getElementById("funcion").value;
+
+    try{
+
+        let expresion =
+        convertirNatural(funcion);
+
+        let terminos =
+        expresion.replace(/-/g,'+-').split('+');
+
+        let procedimiento = "";
+
+        let resultadoFinal = [];
+
+        let contador = 1;
+
+        terminos.forEach(function(t){
+
+            t = t.trim();
+
+            if(t === "") return;
+
+            // CONSTANTES
+
+            if(!t.includes("x") &&
+               !t.includes("sin")){
+
+                let c = parseFloat(t);
+
+                resultadoFinal.push(`${c}x`);
+
+                procedimiento += `
+                <div class="paso">
+
+                    <h3>Paso ${contador}</h3>
+
+                    <p>
+
+                    Regla de constante:
+
+                    <br><br>
+
+                    ∫ ${c} dx
+
+                    <br><br>
+
+                    Multiplicamos por x:
+
+                    <br><br>
+
+                    <span class="final">
+                    ${c}x
+                    </span>
+
+                    </p>
+
+                </div>
+                `;
+            }
+
+            // POTENCIAS
+
+            else if(t.includes("^")){
+
+                let partes =
+                t.split("*x^");
+
+                let coef = partes[0];
+
+                if(coef === "") coef = 1;
+                if(coef === "-") coef = -1;
+
+                let expo =
+                parseInt(partes[1]);
+
+                let nuevoExpo =
+                expo + 1;
+
+                let res =
+                `${coef}/${nuevoExpo}x^${nuevoExpo}`;
+
+                resultadoFinal.push(res);
+
+                procedimiento += `
+                <div class="paso">
+
+                    <h3>Paso ${contador}</h3>
+
+                    <p>
+
+                    Aplicamos la regla de potencia:
+
+                    <br><br>
+
+                    ∫ ${t.replace("*","")} dx
+
+                    <br><br>
+
+                    Sumamos 1 al exponente:
+
+                    <br><br>
+
+                    x^(${expo}+1)
+
+                    <br><br>
+
+                    Dividimos entre el nuevo exponente:
+
+                    <br><br>
+
+                    <span class="final">
+                    ${res}
+                    </span>
+
+                    </p>
+
+                </div>
+                `;
+            }
+
+            // LINEALES
+
+            else if(t.includes("x")){
+
+                let coef =
+                t.replace("*x","")
+                .replace("x","");
+
+                if(coef === "" || coef === "+")
+                coef = 1;
+
+                if(coef === "-")
+                coef = -1;
+
+                let res =
+                `${coef}/2x^2`;
+
+                resultadoFinal.push(res);
+
+                procedimiento += `
+                <div class="paso">
+
+                    <h3>Paso ${contador}</h3>
+
+                    <p>
+
+                    Integral lineal:
+
+                    <br><br>
+
+                    ∫ ${t.replace("*","")} dx
+
+                    <br><br>
+
+                    Sumamos 1 al exponente:
+
+                    <br><br>
+
+                    x²
+
+                    <br><br>
+
+                    Dividimos entre 2:
+
+                    <br><br>
+
+                    <span class="final">
+                    ${res}
+                    </span>
+
+                    </p>
+
+                </div>
+                `;
+            }
+
+            // SENO
+
+            else if(t.includes("sin")){
+
+                resultadoFinal.push("-cos(x)");
+
+                procedimiento += `
+                <div class="paso">
+
+                    <h3>Paso ${contador}</h3>
+
+                    <p>
+
+                    Regla trigonométrica:
+
+                    <br><br>
+
+                    ∫ sin(x) dx
+
+                    <br><br>
+
+                    <span class="final">
+                    -cos(x)
+                    </span>
+
+                    </p>
+
+                </div>
+                `;
+            }
+
+            contador++;
+
+        });
+
+        document.getElementById("resultado")
+        .innerHTML =
+        "F(x) = " +
+        resultadoFinal.join(" + ")
+        + " + C";
+
+        document.getElementById("procedimiento")
+        .innerHTML = procedimiento;
+
+    }
+
+    catch(error){
+
+        document.getElementById("resultado")
+        .innerHTML =
+        `<div class="error">
+            Error: función inválida
+        </div>`;
+
+        document.getElementById("procedimiento")
+        .innerHTML = "";
+
+    }
+
+}
+
+function limpiar(){
+
+    document.getElementById("funcion")
+    .value = "";
+
+    document.getElementById("resultado")
+    .innerHTML = "";
+
+    document.getElementById("procedimiento")
+    .innerHTML = "";
+
+}
+
+</script>
+
+</body>
+</html>
